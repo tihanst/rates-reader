@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Notebooks
+notebooks/scratch/
+
+# Secrets
+.env
+
+# Data & Graphs 
+data/*
+!data/.gitkeep
+graphs/*
+!graphs/.gitkeep
+
+# Temp
+temp/
