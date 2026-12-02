@@ -142,7 +142,7 @@ def plot_curve_breakdown(
     fig.tight_layout(rect=(0, 0.04, 1, 0.95))
 
     if savepath:
-        fig.savefig(savepath, dpi=150, facecolor=BACKGROUND)
+        fig.savefig(savepath, dpi=200, facecolor=BACKGROUND)
     return fig
 
 
@@ -291,7 +291,7 @@ def plot_curve_snapshot(
     _style(ax)
 
     if save_path:
-        fig.savefig(save_path, dpi=150, facecolor=fig.get_facecolor())
+        fig.savefig(save_path, dpi=200, facecolor=fig.get_facecolor())
     return fig, ax
 
 
@@ -386,6 +386,71 @@ def plot_factor_paths(
     _style(ax)
 
     if save_path:
-        fig.savefig(save_path, dpi=150, facecolor=fig.get_facecolor())
+        fig.savefig(save_path, dpi=200, facecolor=fig.get_facecolor())
 
     return fig, ax
+
+
+def compose_dashboard(
+    breakdown,
+    snapshot,
+    paths,
+    title=None,
+    footnote=None,
+    dpi=200,
+    width_in=14,
+    gap=0.02,
+    savepath=None,
+):
+    """Breakdown on top (full width); snapshot bottom-left; factor paths bottom-right."""
+
+    def as_figure(obj):
+        """Accept either a Figure or a (fig, ax) tuple."""
+        return obj[0] if isinstance(obj, tuple) else obj
+
+    def pixels(fig):
+        """Render a figure to an RGBA array using matplotlib alone."""
+        fig.set_dpi(dpi)  # uses compose_dashboard's dpi directly
+        fig.canvas.draw()
+        return np.asarray(fig.canvas.buffer_rgba())
+
+    top, left, right = (pixels(as_figure(f)) for f in (breakdown, snapshot, paths))
+    aspect = lambda a: a.shape[0] / a.shape[1]  # height / width
+
+    # Everything in units of the figure width (width = 1).
+    top_h = aspect(top)
+    row_h = (1 - gap) / (
+        1 / aspect(left) + 1 / aspect(right)
+    )  # shared bottom-row height
+    left_w, right_w = row_h / aspect(left), row_h / aspect(right)
+    title_h = 0.04 if title else 0.0
+    foot_h = 0.025 if footnote else 0.0
+    total_h = title_h + top_h + gap + row_h + foot_h
+
+    fig = plt.figure(figsize=(width_in, width_in * total_h), dpi=dpi)
+
+    def place(img, x, y, w, h):  # x, y, w, h in width units
+        ax = fig.add_axes([x, y / total_h, w, h / total_h])
+        ax.imshow(img, interpolation="antialiased")
+        ax.axis("off")
+
+    y = foot_h
+    place(left, 0, y, left_w, row_h)
+    place(right, 1 - right_w, y, right_w, row_h)
+    y += row_h + gap
+    place(top, 0, y, 1, top_h)
+
+    if title:
+        fig.text(0.01, 1 - (title_h / 2) / total_h, title, fontsize=13, va="center")
+    if footnote:
+        fig.text(
+            0.01,
+            (foot_h / 2) / total_h,
+            footnote,
+            fontsize=8.5,
+            va="center",
+            color="#5f5e5a",
+        )
+    if savepath:
+        fig.savefig(savepath, dpi=dpi)
+    return fig

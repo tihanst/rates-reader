@@ -5,7 +5,12 @@ from datetime import datetime
 
 from data_download import main as download_main
 from utilities import produce_PCA_df, select_event_data, chart_cumulative_factors
-from charting import plot_curve_breakdown, plot_curve_snapshot, plot_factor_paths
+from charting import (
+    plot_curve_breakdown,
+    plot_curve_snapshot,
+    plot_factor_paths,
+    compose_dashboard,
+)
 
 LOOKBACK_WINDOW = 10
 
@@ -72,7 +77,7 @@ graphic_df["err"] = (
     graphic_df["total"] - graphic_df["slope"] - graphic_df["level"] - graphic_df["curv"]
 )
 
-plot_curve_breakdown(
+curve_breakdown = plot_curve_breakdown(
     graphic_df,
     savepath=str(
         (Path(__file__).parent.parent.parent / "graphs" / "combo.svg").resolve(),
@@ -89,7 +94,7 @@ print(orig_levels.iloc[0].values)
 print(orig_levels.loc[first_date])
 print(orig_levels.loc[last_date])
 
-plot_curve_snapshot(
+snapshot = plot_curve_snapshot(
     pd.DataFrame(
         data={
             first_date: orig_levels.iloc[0].values,
@@ -106,10 +111,21 @@ plot_curve_snapshot(
     ),
 )
 
-plot_factor_paths(
+factor_paths = plot_factor_paths(
     cumsum_factors * 100,
     cumulative=True,
     save_path=str(
         (Path(__file__).parent.parent.parent / "graphs" / "factor_paths.svg").resolve()
+    ),
+)
+
+compose_dashboard(
+    curve_breakdown,
+    snapshot,
+    factor_paths,
+    savepath=str(
+        (
+            Path(__file__).parent.parent.parent / "graphs" / "total_dashboard.svg"
+        ).resolve(),
     ),
 )
