@@ -1,5 +1,5 @@
 import pandas as pd
-import datetime
+from datetime import date, timedelta
 from pathlib import Path
 from sklearn.decomposition import PCA
 import numpy as np
@@ -27,13 +27,13 @@ def produce_PCA_df(original_data: pd.DataFrame, PC_number: int = 3) -> pd.DataFr
 
 
 def select_event_data(
-    event_date: datetime.datetime, df: pd.DataFrame, lookback_window: int = 10
+    event_date: date, df: pd.DataFrame, lookback_window: int = 10
 ) -> pd.DataFrame:
     pass
     if event_date < df.index[0] or event_date > df.index[-1]:
         raise ValueError(f"Event date {event_date} is outside of dataset range.")
 
-    if event_date - datetime.timedelta(lookback_window) < df.index[0]:
+    if event_date - timedelta(lookback_window) < df.index[0]:
         raise ValueError(
             f"Lookback window of {lookback_window} is outside of dataset range - choose a shorter window."
         )
@@ -51,7 +51,7 @@ def select_event_data(
 
 
 def chart_cumulative_factors(data: pd.DataFrame):
-    plot_dir = Path(__file__).parent.parent.parent / "graphs"
+    plot_dir = Path(__file__).resolve().parents[2] / "graphs"
 
     # Convert to bps
     data = 100 * data

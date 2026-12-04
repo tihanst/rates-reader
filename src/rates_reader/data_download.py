@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 
 
-DATA_DIRECTORY = Path(__file__).parent.parent.parent / "data"
+DATA_DIRECTORY = Path(__file__).resolve().parents[2] / "data"
 
 API_KEY = os.environ.get("FRED_API_KEY")
 BASE_URL = "https://api.stlouisfed.org/fred/series/observations"

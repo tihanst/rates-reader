@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rates-reader = "rates_reader:main"
+rates-reader = "rates_reader.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]

@@ -58,9 +58,7 @@ def plot_curve_breakdown(
 
     level_avg = level.mean()
     slope_spread = slope[s_long] - slope[s_short]  # e.g. 30y - 2y
-    curv_fly = curv[belly] - 0.5 * (
-        curv[w_short] + curv[w_long]
-    )  # e.g. 5y - (2y + 10y)/2
+    curv_fly = 2 * curv[belly] - curv[w_short] - curv[w_long]  # e.g. 2 * 5y - 2y - 10y
     leftover = total - (level + slope + curv)
 
     panels = [
