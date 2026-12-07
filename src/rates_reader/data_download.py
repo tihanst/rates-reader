@@ -3,6 +3,7 @@ import httpx
 import datetime
 import os
 import asyncio
+from io import StringIO
 from pathlib import Path
 
 
@@ -10,6 +11,12 @@ DATA_DIRECTORY = Path(__file__).resolve().parents[2] / "data"
 
 API_KEY = os.environ.get("FRED_API_KEY")
 BASE_URL = "https://api.stlouisfed.org/fred/series/observations"
+
+UST_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
+UST_COLUMNS = {
+    **{f"DGS{months}MO": f"{months} Mo" for months in (1, 2, 3, 4, 6)},
+    **{f"DGS{years}": f"{years} Yr" for years in (1, 2, 3, 5, 7, 10, 20, 30)},
+}
 
 BASE_TODAY = datetime.datetime.strptime("2026-11-28", "%Y-%m-%d")
 START_DATE = (BASE_TODAY - datetime.timedelta(3 * 365)).strftime("%Y-%m-%d")
@@ -80,7 +87,52 @@ async def fetch_tenor(start_date: str, SERIES: dict[str, str]):
         return curve_data
 
 
+async def _ust_curve_csv(client: httpx.AsyncClient, path: str) -> pd.DataFrame:
+    response = await client.get(f"{UST_RATES_URL}/{path}")
+    response.raise_for_status()
+    curve = pd.read_csv(StringIO(response.text), dtype=str, index_col="Date")
+    curve.index = pd.to_datetime(curve.index, format="%m/%d/%Y")
+    return curve
+
+
+async def ust_fetch_tenor(
+    start_date: str, maturity_series: dict[str, str]
+) -> dict[str, tuple[list[str], list[str]]]:
+    """Fetch daily Treasury par yields using the labels and series IDs used by FRED."""
+    if not maturity_series:
+        raise ValueError("Select at least one Treasury maturity.")
+    unsupported = set(maturity_series.values()) - UST_COLUMNS.keys()
+    if unsupported:
+        raise ValueError(f"Unsupported Treasury series: {', '.join(sorted(unsupported))}")
+
+    start = max(pd.Timestamp(datetime.date.fromisoformat(start_date)), pd.Timestamp("1990-01-02"))
+    async with httpx.AsyncClient(follow_redirects=True, timeout=30) as client:
+        latest = await _ust_curve_csv(client, "current-month/par-yield-curve/csv/current-month.csv")
+        if latest.empty:
+            raise ValueError("Treasury's current-month yield curve CSV has no observations.")
+        month_start = latest.index.max().replace(day=1)
+        frames = []
+        if start < month_start:
+            last_archive_year = (month_start - pd.Timedelta(days=1)).year
+            for year in range(start.year, last_archive_year + 1):
+                archive = f"daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv"
+                frames.append(await _ust_curve_csv(client, archive))
+        frames.append(latest)
+
+    curve = pd.concat(frames)
+    # The current-month file takes precedence where the annual archive overlaps.
+    curve = curve.loc[~curve.index.duplicated(keep="last")]
+    # FRED includes weekday holidays as missing observations.
+    weekdays = pd.bdate_range(start, latest.index.max())
+    columns = [UST_COLUMNS[series_id] for series_id in maturity_series.values()]
+    curve = curve.reindex(index=weekdays, columns=columns).fillna(".")
+    curve.columns = list(maturity_series)
+    dates = weekdays.strftime("%Y-%m-%d").tolist()
+    return {label: (dates, curve[label].tolist()) for label in maturity_series}
+
+
 def save_it(df: pd.DataFrame):
+    DATA_DIRECTORY.mkdir(exist_ok=True)
     df.to_parquet(DATA_DIRECTORY / "treasury.parquet")
 
 
@@ -88,7 +140,7 @@ def main(
     start_date: str = START_DATE,
     maturity_series: dict[str, str] = CORE_MACRO_SERIES,
 ):
-    dat = asyncio.run(fetch_tenor(start_date, maturity_series))
+    dat = asyncio.run(ust_fetch_tenor(start_date, maturity_series))
 
     df = pd.DataFrame(
         data={k: v[1] for k, v in dat.items()}, index=list(dat.values())[0][0]

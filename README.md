@@ -18,4 +18,4 @@ to various actual data results (relative to expectations) based on the analytics
 /src/rates_reader/data_download.py - functions to download data if not already present, along with various curve data selection options.
 /src/rates_reader/charting.py - functions that produce the image files for the dashboard
 
-/data/ - holds the treasury.parquet data file downloaded from the Federal Reserve FRED database.
+/data/ - holds the treasury.parquet data file with daily par yield curve rates downloaded directly from the U.S. Treasury (can also come from FRED, but Treasury is faster and released on the day of trading).

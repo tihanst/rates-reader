@@ -40,6 +40,7 @@ def generate_curve_analysis(
 
     yc_levels.index = pd.to_datetime(yc_levels.index)
 
+    yc_levels = yc_levels.dropna()
     yc_diff = yc_levels.diff().dropna()
 
     X = yc_diff.to_numpy()
