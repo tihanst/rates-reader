@@ -174,4 +174,7 @@ if __name__ == "__main__":
     config = root / "config.toml"
     with config.open("rb") as f:
         event_date = tomllib.load(f)["analysis"]["event_date"]
-    main(start_date=event_date - datetime.timedelta(3 * 365))
+    start_date = (
+        pd.Timestamp(event_date) - pd.DateOffset(years=4)
+    ).date()  # Only use 3 years but keep 4 as large buffer
+    main(start_date=start_date)

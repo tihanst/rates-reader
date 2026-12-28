@@ -64,7 +64,7 @@ def contstruct_observed_curve_measures(ar: AnalysisResult) -> str:
 
     T_col = [f"T-{n}" for n in reversed(range(1, measures.shape[0] + 1, 1))]
 
-    measures.insert(0, "Day Befored Release", T_col)
+    measures.insert(0, "Day Before Release", T_col)
 
     measures.index.name = "Date"
 

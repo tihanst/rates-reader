@@ -55,7 +55,9 @@ def main() -> None:
     Models = StrEnum("Models", config["models"])
 
     if not data_file.exists():
-        download_main(start_date=DATA_RELEASE_DATE - timedelta(3 * 365))
+        download_main(
+            start_date=DATA_RELEASE_DATE - timedelta(4 * 365)
+        )  # 4 years of data
 
     df = pd.read_parquet(data_file)
     request = AnalysisRequest(

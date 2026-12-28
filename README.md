@@ -1,22 +1,54 @@
-## Project Description
+# Rates Reader
 
-This project is made to measure how the US Treasury curve has moved in a window going into a key data release day, so as to
-help market participants understand what the risk and direction are for the so-called 'pain trade' (or what's priced-in to the market).
+A rates trading tool combining PCA-based factor decomposition and descriptive statistical analysis of U.S. Treasury yield-curve dynamics with context engineering for LLM reasoning. Its objective is to infer market positioning and identify asymmetric trading risks (the 'pain trade') ahead of major economic data releases.
 
-The data processing pipeline that produces PCA analytics ultimately produces a dashboard (as well as data) to summarize Treasury market
-dynamics in a window going into the data release day. The PCA is estimated over the most recent 3 years of trading data. The dashboard image is saved in the `graphs/total_dashboard.svg` file.
+The pain trade is the yield-curve adjustment that would be most adverse to the positioning implied by recent market price action, conditional on a material economic data surprise.
 
-This will be expanded to other government bond markets, and with increased analytic functionality, however the purpose is to provide
-analytics that can be given to an LLM to synthesize risk and positioning recommendations before data releases, along with expected reactions
-to various actual data results (relative to expectations) based on the analytics.
+## Analytical workflow
 
-## Key Files (non-exhaustive list)
+1. **Data ingestion** – Download daily U.S. Treasury par yields across seven maturities (2Y, 3Y, 5Y, 7Y, 10Y, 20Y and 30Y). The standalone downloader retrieves data beginning four calendar years before the configured release date and extending through the latest available observation.
+2. **Quantitative analysis** – Select a configurable pre-release trading window and attribute observed yield changes to PCA level, slope and curvature factors, plus residuals. PCA is estimated using available daily yield changes within the three calendar years preceding the release date. Additional descriptive statistics include cumulative factor paths, curve spreads and butterflies, largest daily moves, and historical move percentiles benchmarked against available pre-window observations of equivalent length.
+3. **Context engineering and LLM reasoning** – Format the quantitative results into structured tables and combine them with rates-specific analytical instructions, factor definitions and release context. A reasoning LLM interprets the evolution of the curve, draws inferences about market positioning, and assesses vulnerabilities to potential data surprises.
+4. **Reporting** – Generate a Treasury curve analytics dashboard and a structured pre-release strategy brief, concluding with a pain trade statement.
 
-- `/src/rates_reader/main.py` - drives the analytics processing and graph production logic
-- `/src/rates_reader/utilities.py` - helper functions to produce PCA and to select data ranges
-- `/src/rates_reader/analysis.py` - main analytics functionality
-- `/src/rates_reader/reporting.py` - functionality for composing artifacts for reporting (like a dashboard image)
-- `/src/rates_reader/data_download.py` - functions to download data if not already present, along with various curve data selection options.
-- `/src/rates_reader/charting.py` - functions that produce the image files for the dashboard
+## Running the project
 
-- `/data/` - holds the `treasury.parquet` data file with daily par yield curve rates downloaded directly from the U.S. Treasury (can also come from FRED, but Treasury is faster and released on the day of trading).
+The project uses Python 3.12+ and `uv` for dependency management. LLM brief generation uses the Together API.
+
+```bash
+uv sync
+cp config.example.toml config.toml  # If config.toml does not already exist
+```
+
+Set the `TOGETHER_API_KEY` environment variable. In `config.toml`, configure the release date (`event_date`), release name (`event_name`), observation window in trading sessions (`lookback_window`), model identifiers and reasoning effort. The main entry point currently uses the configured `MINIMAX` model.
+
+Refresh the data for the configured event before running the analysis:
+
+```bash
+uv run python -m rates_reader.data_download
+uv run rates-reader
+```
+
+The downloader saves its dataset to `data/treasury.parquet`. The analysis automatically downloads approximately four years of history if the cached file is absent. An existing cache is reused, so refresh it when necessary to cover the configured event and its estimation window. The current event selector requires the configured date to fall within the available dataset's date range.
+
+## Outputs
+
+- `graphs/total_dashboard.svg` – Yield curve snapshots, maturity-level factor attribution and cumulative PCA factor paths.
+- `reports/<model>/<timestamp>.md` – LLM-generated rates strategy brief, including the model's reasoning trace when returned by the API and its concluding pain trade statement.
+
+## Key files
+
+| File | Purpose |
+| --- | --- |
+| `src/rates_reader/main.py` | Coordinates configuration, data loading, analysis, LLM requests and dashboard generation. |
+| `src/rates_reader/data_download.py` | Downloads Treasury yield-curve data and saves it in Parquet format. |
+| `src/rates_reader/analysis.py` | Calculates PCA factor attribution and descriptive statistics for the pre-release window. |
+| `src/rates_reader/utilities.py` | Implements PCA estimation and event-window selection. |
+| `src/rates_reader/context.py` | Converts calculated analytics into structured Markdown context for the LLM. |
+| `src/rates_reader/prompts.py` | Defines the rates-specific reasoning instructions and report format. |
+| `src/rates_reader/llm.py` | Streams LLM responses through Together and saves strategy briefs. |
+| `src/rates_reader/charting.py` | Produces and composes the analytical charts. |
+| `src/rates_reader/reporting.py` | Renders and saves the dashboard. |
+| `config.example.toml` | Example event and model configuration. |
+
+The project is intended to support future expansion to other government bond markets and additional analytical functionality.

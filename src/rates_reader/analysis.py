@@ -55,14 +55,19 @@ def generate_curve_analysis(
     yc_levels = yc_levels.dropna()
     yc_diff = yc_levels.diff().dropna()
 
-    X = yc_diff.to_numpy()
+    event_date = pd.Timestamp(request.event_date)
 
-    loadings = produce_PCA_df(yc_diff)
+    pca_start = event_date - pd.DateOffset(years=3)
+
+    pca_sample = yc_diff.loc[
+        (yc_diff.index >= pca_start) & (yc_diff.index < event_date)
+    ]  # Restrict sample to past 3 years before event date
+
+    loadings = produce_PCA_df(pca_sample)
     print(f"loadings:\n{loadings}")
 
+    X = yc_diff.to_numpy()
     scores = np.matmul(X, loadings)
-
-    event_date = pd.Timestamp(request.event_date)
 
     scores_df = pd.DataFrame(
         data=scores.values, index=yc_diff.index.copy(), columns=scores.columns
@@ -276,7 +281,10 @@ def historical_context(df: pd.DataFrame, request: AnalysisRequest) -> pd.DataFra
     baseline_date = snapshot.index[0]
     current_move_bp = snapshot.iloc[-1] - snapshot.iloc[0]
 
-    reference_moves_bp = levels_bp.loc[:baseline_date].diff(lookback).dropna()
+    historical_start = event_date - pd.DateOffset(years=3)
+    reference_moves_bp = (
+        levels_bp.loc[historical_start:baseline_date].diff(lookback).dropna()
+    )
 
     # Round for the comparison so floating-point noise does not break ties.
     reference_abs_bp = reference_moves_bp.abs().round(8)
