@@ -14,13 +14,17 @@ notebooks/scratch/
 
 # Secrets
 .env
+config.toml
 
 # Data & Graphs 
 data/*
 !data/.gitkeep
 graphs/*
 !graphs/.gitkeep
+reports/*
+!reports/.gitkeep
 
 # Temp
 temp/
+src/rates_reader/temp.py
 src/rates_reader/old_main.py

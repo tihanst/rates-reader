@@ -30,21 +30,32 @@ def plot_curve_breakdown(
          (loading x score) at each maturity.
     slope_pair : (short, long) maturities for the slope heading: long minus short.
                  Default ("2Y", "30Y") gives the 2s30s spread.
-    fly        : (short wing, belly, long wing) for the curvature heading:
-                 belly minus the average of the wings. Default ("2Y", "5Y", "10Y")
-                 gives the 2s5s10s butterfly.
+    fly        : (short wing, belly, long wing) for the curvature heading.
+                 Butterfly= 2*belly - short wing - long wing.
+                 Default ("2Y", "5Y", "10Y") gives the 2s5s10s butterfly.
     n_days     : length of the pre-data window in trading days (used in the footnote).
     zscores  : optional (level, slope, curvature) z-scores for the footnote.
     ylim     : optional (low, high) for the shared y-axis.
     savepath : optional file path, e.g. "test_decomp.png".
     """
-    missing = {"total", "level", "slope", "curv"} - set(df.columns)
+    missing = {
+        "Actual change (bps)",
+        "PCA level (bps)",
+        "PCA slope (bps)",
+        "PCA curvature (bps)",
+    } - set(df.columns)
     if missing:
         raise ValueError(f"df is missing columns: {sorted(missing)}")
 
     mats = [str(m) for m in df.index]
     total, level, slope, curv = (
-        df[c].to_numpy(dtype=float) for c in ["total", "level", "slope", "curv"]
+        df[c].to_numpy(dtype=float)
+        for c in [
+            "Actual change (bps)",
+            "PCA level (bps)",
+            "PCA slope (bps)",
+            "PCA curvature (bps)",
+        ]
     )
     for m in (*slope_pair, *fly):
         if m not in mats:
@@ -64,25 +75,25 @@ def plot_curve_breakdown(
     panels = [
         (
             "Actual change",
-            f"{mats[0]} {total[0]:+.0f}bp, {mats[-1]} {total[-1]:+.0f}bp",
+            f"{mats[0]} {total[0]:+.0f}bp, {mats[-1]} {total[-1]:+.1f}bp",
             total,
             COLORS["total"],
         ),
         (
             "= Level piece",
-            f"about {level_avg:+.0f}bp on average",
+            f"about {level_avg:+.1f}bp on average",
             level,
             COLORS["level"],
         ),
         (
             "+ Slope piece",
-            f"{slope_name}: {slope_spread:+.0f}bp",
+            f"{slope_name}: {slope_spread:+.1f}bp",
             slope,
             COLORS["slope"],
         ),
         (
             "+ Curvature piece",
-            f"{fly_name} fly: {curv_fly:+.0f}bp",
+            f"{fly_name} fly: {curv_fly:+.1f}bp",
             curv,
             COLORS["curv"],
         ),

@@ -1,0 +1,12 @@
+[analysis]
+event_date = 2026-08-07
+lookback_window = 10
+event_name = "July 2026 Nonfarm Payrolls"
+
+[models]
+THINKINGMACHINES = "thinkingmachines/Inkling-2-Small"
+DEEPSEEK = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+MINIMAX = "MiniMaxAI/MiniMax-M3.1-Flash"
+
+[modelparams]
+reasoning_effort = "low"
